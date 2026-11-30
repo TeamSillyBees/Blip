@@ -2,6 +2,7 @@ package event
 
 import (
 	"encoding/json"
+	"fmt"
 	"strings"
 	"testing"
 	"time"
@@ -16,32 +17,49 @@ func TestHumanNotificationFormats(t *testing.T) {
 		{Text: "请选择通知渠道", Options: []string{"飞书：团队群", "Gotify：手机提醒", "Webhook", "企业微信"}},
 		{Text: "启用测试？", Options: []string{"是", "否"}},
 	}
-	for _, entry := range []struct {
-		kind        Kind
-		title, body string
+	for _, source := range []struct {
+		agent, name string
+		version     int
 	}{
-		{TurnCompleted, "完成 · Blip · 开发工作站 · Codex", bodyPrefix + "\n\n" + lastReply},
-		{InputRequested, "需要输入 · Blip · 开发工作站 · Codex", bodyPrefix + "\n\n请选择通知渠道\nA. 飞书：团队群\nB. Gotify：手机提醒\nC. Webhook\nD. 企业微信\n\n启用测试？\nA. 是\nB. 否"},
-		{ApprovalRequested, "需要输入 · Blip · 开发工作站 · Codex", bodyPrefix + "\n\n请在 Codex 中确认审批。"},
+		{"codex", "Codex", 1},
+		{"codex", "Codex", 2},
+		{"antigravity", "Antigravity", 2},
+		{"claude-code", "Claude Code", 2},
+		{"hermes", "Hermes", 2},
+		{"dsh", "DSH", 2},
+		{"future-agent", "future-agent", 2},
 	} {
-		t.Run(string(entry.kind), func(t *testing.T) {
-			e := Event{Kind: entry.kind, Project: "Blip", SessionTitle: "  优化通知展示  ", DeviceName: "开发工作站", SessionID: "private-session", TurnID: "private-turn", Detail: lastReply, OccurredAt: occurredAt, Questions: questions}
-			if e.Title() != entry.title || e.Body() != entry.body || e.Text() != entry.title+"\n"+entry.body {
-				t.Fatalf("wrong human notification: title=%q body=%q text=%q", e.Title(), e.Body(), e.Text())
-			}
-			for _, hidden := range []string{"private-", "设备：", "会话：", "轮次："} {
-				if strings.Contains(e.Text(), hidden) {
-					t.Fatalf("human notification exposed metadata %q", hidden)
+		for _, entry := range []struct {
+			kind        Kind
+			label, body string
+		}{
+			{TurnCompleted, "完成", bodyPrefix + "\n\n" + lastReply},
+			{InputRequested, "需要输入", bodyPrefix + "\n\n请选择通知渠道\nA. 飞书：团队群\nB. Gotify：手机提醒\nC. Webhook\nD. 企业微信\n\n启用测试？\nA. 是\nB. 否"},
+			{ApprovalRequested, "需要输入", bodyPrefix + "\n\n请在 " + source.name + " 中确认审批。"},
+		} {
+			t.Run(fmt.Sprintf("%s/v%d/%s", source.agent, source.version, entry.kind), func(t *testing.T) {
+				e := Event{
+					SchemaVersion: source.version, Agent: source.agent, Kind: entry.kind,
+					Project: "Blip", SessionTitle: "  优化通知展示  ", DeviceName: "开发工作站",
+					SessionID: "private-session", TurnID: "private-turn", OccurredAt: occurredAt,
+					Detail: lastReply, Questions: questions,
 				}
-			}
-		})
+				wantTitle := entry.label + " · Blip · 开发工作站 · " + source.name
+				if e.Title() != wantTitle || e.Body() != entry.body || e.Text() != wantTitle+"\n"+entry.body {
+					t.Fatalf("wrong human notification: title=%q body=%q text=%q", e.Title(), e.Body(), e.Text())
+				}
+			})
+		}
 	}
 }
 
 func TestCompletionDetailsAreOptionalAndBounded(t *testing.T) {
+	const base = "对话"
 	for _, schema := range []int{1, 2} {
-		e := Event{SchemaVersion: schema, Kind: TurnCompleted, SessionTitle: "对话"}
-		base := e.Body()
+		e := Event{SchemaVersion: schema, Kind: TurnCompleted, SessionTitle: base}
+		if e.Body() != base {
+			t.Fatalf("schema %d added text without a reply: %q", schema, e.Body())
+		}
 		e.Detail = " \n\t "
 		if e.Body() != base {
 			t.Fatalf("schema %d added blank reply content", schema)

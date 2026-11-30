@@ -12,9 +12,9 @@ blip install claude-code
 | --- | --- |
 | Stop | 返回后由 worker 做最多 1 秒的合并，发送“收到停止信号，请查看”；其他 hook 可能继续执行，因此不标为正常完成 |
 | StopFailure | 立即发送异常提醒，仅保存错误类别，不默认转发完整错误正文 |
-| AskUserQuestion 的 PreToolUse | 立即发送需要回复，携带问题和选项 |
-| MCP Elicitation | 立即发送需要回复，携带请求说明；不自动回答 |
-| PermissionRequest | 立即发送需要确认，附工具名；不自动批准或拒绝 |
+| AskUserQuestion 的 PreToolUse | 立即发送提问提醒，附上问题和选项 |
+| MCP Elicitation | 立即提醒用户回复，结构化 webhook 的 `detail` 字段携带请求说明 |
+| PermissionRequest | 立即提示用户在 Claude Code 中确认审批，结构化 webhook 的 `detail` 字段携带工具名 |
 
 子 agent、TaskCompleted、SessionEnd 和闲置 Notification 不生成根会话接手提醒。官方 Stop 不在用户中断时触发；Blip 不从普通进程退出推断成功。
 

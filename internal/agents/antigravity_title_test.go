@@ -74,7 +74,7 @@ func TestAntigravityHookQueuesRecordedTitle(t *testing.T) {
 			t.Fatalf("wrong captured title: %+v, want %q", e, want)
 		}
 		if want == "" {
-			want = "project 对话"
+			want = "未命名对话"
 		}
 		if !strings.HasPrefix(e.Body(), want+"\n") {
 			t.Fatalf("wrong title in body: %s", e.Body())

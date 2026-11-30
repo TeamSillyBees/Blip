@@ -14,11 +14,11 @@ Hermes 的命令字符串通过其 `split_command_line` 拆分后直接启动 Bl
 
 | 事件 | 行为 |
 | --- | --- |
-| on_session_end + completed | 立即发送“本轮已结束” |
+| on_session_end + completed | 立即发送“完成”提醒 |
 | on_session_end + failed | 立即发送异常提醒，保留简短退出原因 |
 | 有轮次结果的结束信号，但结果不明 | 发送中性“已停下，请查看” |
 | interrupted / 明确取消 | 抑制接手提醒 |
-| on_human_input_request | 实际等待用户时发送；kind=approval 为需要确认，其余为需要回复 |
+| on_human_input_request | 实际等待用户时发送“需要输入”提醒，kind=approval 使用审批提示，其余使用提问模板 |
 | on_human_input_resolved | 解除对应请求；不保存用户回答或密码 |
 | pre_tool_call | 关联轮次和 clarify 的问题选项；普通工具调用不发送提醒 |
 | subagent_start | 保存子会话身份；其结束与请求不生成根会话通知 |
