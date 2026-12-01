@@ -30,15 +30,27 @@ func (e Event) Title() string {
 	return title + " · " + e.AgentName()
 }
 
+// Select a display name after the delivery-time lookup. SessionTitle holds
+// the recorded name so an untitled queued event can still pick up a later rename.
+func (e Event) displaySessionTitle() string {
+	if title := strings.TrimSpace(e.SessionTitle); title != "" {
+		return title
+	}
+	if e.Agent == "antigravity" {
+		project := NormalizeSessionTitle(e.Project)
+		if project == "" {
+			project = e.AgentName()
+		}
+		return project + " 对话"
+	}
+	return "未命名对话"
+}
+
 // Body contains the conversation title, local event time, and information needed
 // for a response. Full event metadata remains available in the webhook payload.
 func (e Event) Body() string {
 	var text strings.Builder
-	title := strings.TrimSpace(e.SessionTitle)
-	if title == "" {
-		title = "未命名对话"
-	}
-	text.WriteString(title)
+	text.WriteString(e.displaySessionTitle())
 	if !e.OccurredAt.IsZero() {
 		text.WriteString("\n时间：" + e.OccurredAt.Local().Format("2006-01-02 15:04:05 -07:00"))
 	}

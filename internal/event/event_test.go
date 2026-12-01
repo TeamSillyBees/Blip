@@ -75,6 +75,18 @@ func TestCompletionDetailsAreOptionalAndBounded(t *testing.T) {
 	}
 }
 
+func TestAntigravityUnnamedConversationDisplay(t *testing.T) {
+	for _, tc := range []struct{ project, want string }{
+		{"  项目\n一  ", "项目 一 对话"},
+		{" \t ", "Antigravity 对话"},
+	} {
+		e := Event{Agent: "antigravity", Kind: TurnCompleted, Project: tc.project}
+		if got := e.Body(); got != tc.want {
+			t.Errorf("body with project %q = %q, want %q", tc.project, got, tc.want)
+		}
+	}
+}
+
 func TestNotificationTitleRemainsBoundedUTF8(t *testing.T) {
 	e := Event{Kind: TurnCompleted, Project: strings.Repeat("项目🙂", 100), SessionTitle: "会话标题"}
 	if title := e.Title(); !utf8.ValidString(title) || len(title) > len("完成 · ")+120+len(" · Codex") || !strings.HasSuffix(title, "… · Codex") {
